@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>地下文字城 v1.0.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        body {
+            background: #0a0a0a;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            padding: 10px;
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+        }
+        
+        #gameContainer {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .panel {
+            background: #111;
+            border: 1px solid #333;
+            padding: 15px;
+            border-radius: 5px;
+        }
+        
+        #stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            font-size: 14px;
+        }
+        
+        .stat {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        
+        .stat-label {
+            color: #888;
+            font-size: 12px;
+        }
+        
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .hp { color: #f44; }
+        .gold { color: #ff0; }
+        .floor { color: #4af; }
+        
+        #log {
+            min-height: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 5px 0;
+            border-bottom: 1px solid #222;
+        }
+        
+        .log-combat { color: #f44; }
+        .log-loot { color: #ff0; }
+        .log-event { color: #f4f; }
+        .log-heal { color: #4f4; }
+        .log-death { color: #f00; font-weight: bold; }
+        
+        #actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        .btn {
+            background: #222;
+            color: #0f0;
+            border: 1px solid #0f0;
+            padding: 15px;
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.2s;
+        }
+        
+        .btn:hover {
+            background: #0f0;
+            color: #000;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        #startScreen, #deathScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+        
+        #deathScreen {
+            display: none;
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #0f0;
+            text-align: center;
+        }
+        
+        .subtitle {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .big-btn {
+            background: #0f0;
+            color: #000;
+            border: none;
+            padding: 20px 40px;
+            font-size: 20px;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+            border-radius: 5px;
+            margin: 10px;
+        }
+        
+        .big-btn:hover {
+            background: #4f4;
+        }
+        
+        #equipment {
+            font-size: 13px;
+            color: #888;
+        }
+        
+        .equip-item {
+            margin: 5px 0;
+        }
+        
+        .equip-name {
+            color: #4af;
+        }
+        
+        .rarity-common { color: #fff; }
+        .rarity-uncommon { color: #4f4; }
+        .rarity-rare { color: #4af; }
+        .rarity-epic { color: #f4f; }
+        .rarity-legendary { color: #ff0; }
+    </style>
+</head>
+<body>
+    <div id="startScreen">
+        <h1>🏰 地下文字城</h1>
+        <p class="subtitle">Text Dungeon Rogue v1.0.0</p>
+        <p style="color: #888; margin-bottom: 20px; text-align: center; max-width: 400px;">
+            探索随机地牢<br>
+            击败怪物获取装备<br>
+            死亡后一切重来
+        </p>
+        <button class="big-btn" onclick="game.start()">开始冒险</button>
+    </div>
+    
+    <div id="deathScreen">
+        <h1 style="color: #f00;">💀 你死了</h1>
+        <p id="deathStats" style="color: #888; margin: 20px 0; text-align: center;"></p>
+        <button class="big-btn" onclick="game.start()">再来一局</button>
+    </div>
+    
+    <div id="gameContainer">
+        <div class="panel" id="stats">
+            <div class="stat">
+                <span class="stat-label">❤️ 生命</span>
+                <span class="stat-value hp" id="hp">100/100</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">💰 金币</span>
+                <span class="stat-value gold" id="gold">0</span>
+            </div>
+            <div class="stat">
+                <span class="stat-label">🏢 层数</span>
+                <span class="stat-value floor" id="floor">1</span>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div id="equipment">
+                <div class="equip-item">⚔️ 武器：<span class="equip-name rarity-common">无</span></div>
+                <div class="equip-item">🛡️ 护甲：<span class="equip-name rarity-common">无</span></div>
+            </div>
+        </div>
+        
+        <div class="panel" id="log">
+            <div class="log-entry">欢迎来到地下文字城...</div>
+            <div class="log-entry">选择行动开始冒险。</div>
+        </div>
+        
+        <div class="panel" id="actions">
+            <button class="btn" onclick="game.explore()">🔍 探索</button>
+            <button class="btn" onclick="game.rest()">💤 休息</button>
+            <button class="btn" onclick="game.shop()">🏪 商店</button>
+            <button class="btn" onclick="game.descend()">⬇️ 下一层</button>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
